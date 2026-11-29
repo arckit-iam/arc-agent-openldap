@@ -32,7 +32,7 @@
     <properties>
         <java.version>21</java.version>
         <apacheds.version>2.0.0.AM27</apacheds.version>
-        <directory-api.version>2.1.5</directory-api.version>
+        <directory-api.version>2.1.9</directory-api.version>
     </properties>
 
     <dependencies>
