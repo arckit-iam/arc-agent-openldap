@@ -3,8 +3,8 @@
 
 package arckit.arcagentopenldap.application;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import arckit.arcagentopenldap.config.AgentProperties;
 import arckit.arcagentopenldap.domain.ProvisioningCommand;
 import arckit.arcagentopenldap.domain.port.ProvisioningHandlerPort;
@@ -49,7 +49,7 @@ public class ProvisioningCommandProcessor {
     private ProvisioningCommand readCommand(String payload) {
         try {
             return objectMapper.readValue(payload, ProvisioningCommand.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Payload provisioning invalide, message ignore: {}", e.getMessage());
             return null;
         }

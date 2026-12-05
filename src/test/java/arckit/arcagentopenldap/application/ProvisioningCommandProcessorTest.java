@@ -3,7 +3,7 @@
 
 package arckit.arcagentopenldap.application;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import arckit.arcagentopenldap.config.AgentConfig;
 import arckit.arcagentopenldap.config.AgentProperties;
 import arckit.arcagentopenldap.domain.ProvisioningCommand;

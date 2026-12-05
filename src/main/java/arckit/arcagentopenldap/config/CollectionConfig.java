@@ -3,7 +3,7 @@
 
 package arckit.arcagentopenldap.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import arckit.arcagentopenldap.application.LdapCollectionService;
 import arckit.arcagentopenldap.domain.port.CursorStorePort;
 import arckit.arcagentopenldap.domain.port.LdapChangeSourcePort;
@@ -13,7 +13,7 @@ import arckit.arcagentopenldap.infrastructure.kafka.KafkaCursorStore;
 import arckit.arcagentopenldap.infrastructure.kafka.KafkaRawEventPublisher;
 import arckit.arcagentopenldap.infrastructure.ldap.PersistentSearchChangeSource;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -40,7 +40,7 @@ public class CollectionConfig {
     @Bean
     public CursorStorePort cursorStore(KafkaProperties kafkaProperties, KafkaTemplate<String, String> kafkaTemplate,
                                        CollectionProperties collection) {
-        return new KafkaCursorStore(kafkaProperties.buildConsumerProperties(null), kafkaTemplate,
+        return new KafkaCursorStore(kafkaProperties.buildConsumerProperties(), kafkaTemplate,
                 collection.cursorTopic());
     }
 

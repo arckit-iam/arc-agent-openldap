@@ -5,8 +5,8 @@ package arckit.arcagentopenldap.infrastructure.kafka;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import arckit.arcagentopenldap.domain.model.AttributeChange;
 import arckit.arcagentopenldap.domain.model.LdapChange;
 import arckit.arcagentopenldap.domain.port.RawEventPublisherPort;
@@ -47,7 +47,7 @@ public class KafkaRawEventPublisher implements RawEventPublisherPort {
         try {
             String json = objectMapper.writeValueAsString(toMessage(change));
             kafkaTemplate.send(topic, change.entryUuid(), json).get(10, TimeUnit.SECONDS);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("serialisation impossible: dn=" + change.dn(), e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
