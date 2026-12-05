@@ -41,4 +41,4 @@ arc:
 
 logging:
   level:
-    com.instantaccessprovider.arcagentopenldap: INFO
+    arckit.arcagentopenldap: INFO
