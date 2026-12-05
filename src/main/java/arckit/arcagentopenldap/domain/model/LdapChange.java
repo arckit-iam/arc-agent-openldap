@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Changement prêt à être publié sur le topic brut.
+ * Changement de l'annuaire prêt à être transformé en événements ARC et publié.
  *
  * @param type          nature du changement
  * @param dn            DN de l'entrée après le changement (dernier DN connu pour une suppression)

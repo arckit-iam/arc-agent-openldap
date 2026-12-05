@@ -12,7 +12,11 @@ import java.time.Duration;
  * Collecte événementielle des changements de l'annuaire.
  *
  * @param enabled      active la collecte (désactivée par défaut : l'agent ne fait alors que du provisioning)
- * @param topic        topic brut des changements
+ * @param identityTopic     topic des événements d'identité
+ * @param entitlementTopic  topic des événements de droit
+ * @param assignmentTopic   topic des événements d'affectation
+ * @param ignoredMembers    DN des membres techniques de groupes sans affectation associée, séparés par des
+ *                          points-virgules (une virgule fait partie d'un DN)
  * @param cursorTopic  topic compacté du curseur de reprise
  * @param filter       filtre LDAP des entrées suivies
  * @param retryDelay   délai avant de rouvrir le flux après une coupure
@@ -22,7 +26,10 @@ import java.time.Duration;
 @ConfigurationProperties(prefix = "arc.agent.collection")
 public record CollectionProperties(
         @DefaultValue("false") boolean enabled,
-        @DefaultValue("iam.raw.ldap") String topic,
+        @DefaultValue("arc.sync.identity") String identityTopic,
+        @DefaultValue("arc.sync.entitlement") String entitlementTopic,
+        @DefaultValue("arc.sync.assignment") String assignmentTopic,
+        @DefaultValue("") String ignoredMembers,
         @DefaultValue("iam.raw.ldap.cursor") String cursorTopic,
         @DefaultValue("(|(objectClass=inetOrgPerson)(objectClass=groupOfNames))") String filter,
         @DefaultValue("10s") Duration retryDelay,

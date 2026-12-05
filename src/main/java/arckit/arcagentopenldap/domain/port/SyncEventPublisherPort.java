@@ -5,11 +5,11 @@ package arckit.arcagentopenldap.domain.port;
 
 import arckit.arcagentopenldap.domain.model.LdapChange;
 
-/** Publication d'un changement sur le topic brut. */
-public interface RawEventPublisherPort {
+/** Publication d'un changement sur les topics de synchronisation {@code arc.sync.*}. */
+public interface SyncEventPublisherPort {
 
     /**
-     * Publie le changement et ne rend la main qu'une fois la publication acquittée.
+     * Publie les événements ARC issus du changement et ne rend la main qu'une fois la publication acquittée.
      *
      * @throws RuntimeException si la publication échoue
      */

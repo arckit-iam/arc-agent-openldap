@@ -32,7 +32,11 @@ arc:
       group-placeholder-member: ${ARC_AGENT_LDAP_GROUP_PLACEHOLDER_MEMBER:}
     collection:
       enabled: ${ARC_AGENT_COLLECTION_ENABLED:false}
-      topic: ${ARC_TOPICS_RAW_LDAP:iam.raw.ldap}
+      identity-topic: ${ARC_TOPICS_SYNC_IDENTITY:arc.sync.identity}
+      entitlement-topic: ${ARC_TOPICS_SYNC_ENTITLEMENT:arc.sync.entitlement}
+      assignment-topic: ${ARC_TOPICS_SYNC_ASSIGNMENT:arc.sync.assignment}
+      # DN des membres techniques de groupes (ex. compte de liaison), separes par des points-virgules
+      ignored-members: ${ARC_AGENT_COLLECTION_IGNORED_MEMBERS:}
       cursor-topic: ${ARC_TOPICS_RAW_LDAP_CURSOR:iam.raw.ldap.cursor}
       filter: ${ARC_AGENT_COLLECTION_FILTER:(|(objectClass=inetOrgPerson)(objectClass=groupOfNames))}
       retry-delay: ${ARC_AGENT_COLLECTION_RETRY_DELAY:10s}

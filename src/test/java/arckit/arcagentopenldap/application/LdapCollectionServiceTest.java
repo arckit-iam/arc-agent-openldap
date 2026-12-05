@@ -10,7 +10,7 @@ import arckit.arcagentopenldap.domain.model.LdapNotification;
 import arckit.arcagentopenldap.domain.port.CursorStorePort;
 import arckit.arcagentopenldap.domain.port.LdapChangeSourcePort;
 import arckit.arcagentopenldap.domain.port.OwnWriteRegistryPort;
-import arckit.arcagentopenldap.domain.port.RawEventPublisherPort;
+import arckit.arcagentopenldap.domain.port.SyncEventPublisherPort;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,7 +44,7 @@ class LdapCollectionServiceTest {
 
     @BeforeEach
     void setUp() {
-        RawEventPublisherPort publisher = published::add;
+        SyncEventPublisherPort publisher = published::add;
         service = new LdapCollectionService(source, publisher, cursorStore, ownWrites,
                 "ldap://LDAP01", Duration.ofMillis(100));
     }

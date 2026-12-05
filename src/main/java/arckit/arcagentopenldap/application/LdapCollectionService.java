@@ -11,7 +11,7 @@ import arckit.arcagentopenldap.domain.model.LdapNotification;
 import arckit.arcagentopenldap.domain.port.CursorStorePort;
 import arckit.arcagentopenldap.domain.port.LdapChangeSourcePort;
 import arckit.arcagentopenldap.domain.port.OwnWriteRegistryPort;
-import arckit.arcagentopenldap.domain.port.RawEventPublisherPort;
+import arckit.arcagentopenldap.domain.port.SyncEventPublisherPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,7 +50,7 @@ public class LdapCollectionService {
     private static final Logger log = LoggerFactory.getLogger(LdapCollectionService.class);
 
     private final LdapChangeSourcePort source;
-    private final RawEventPublisherPort publisher;
+    private final SyncEventPublisherPort publisher;
     private final CursorStorePort cursorStore;
     private final OwnWriteRegistryPort ownWrites;
     private final String system;
@@ -63,7 +63,7 @@ public class LdapCollectionService {
     private boolean cacheInitialised;
     private Thread thread;
 
-    public LdapCollectionService(LdapChangeSourcePort source, RawEventPublisherPort publisher,
+    public LdapCollectionService(LdapChangeSourcePort source, SyncEventPublisherPort publisher,
                                  CursorStorePort cursorStore, OwnWriteRegistryPort ownWrites,
                                  String system, Duration retryDelay) {
         this.source = source;

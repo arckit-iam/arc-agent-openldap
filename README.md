@@ -2,14 +2,14 @@
 
 Agent de provisioning LDAP (OpenLDAP, Apache DS, tout annuaire LDAPv3 de schéma `inetOrgPerson` / `groupOfNames`) pour InstantAccessProvider.
 
-> **Statut : version 0.2.** Provisioning et collecte temps réel des changements vers Kafka (`iam.raw.ldap`), validés sur Apache DS. La collecte OpenLDAP (`accesslog` / Syncrepl) reste à faire : voir [arc-docs, document 12](https://github.com/arckit-iam/arc-docs/blob/main/docs/12-agent-openldap.md).
+> **Statut : version 0.3.** Provisioning et collecte temps réel des changements, publiés directement au format commun sur `arc.sync.*` (sans passer par `arc-consolidator`), validés sur Apache DS. La collecte OpenLDAP (`accesslog` / Syncrepl) reste à faire : voir [arc-docs, document 12](https://github.com/arckit-iam/arc-docs/blob/main/docs/12-agent-openldap.md).
 
 ## But
 
 - Consommer les commandes publiées par `arc-publisher` sur `arc.provisioning.*`
 - Filtrer strictement sur `targetSystem` (`ldap://LDAP01`, …)
 - Exécuter l'opération LDAP correspondante, ou la simuler en mode dry-run
-- Publier chaque changement de l'annuaire sur `iam.raw.ldap`, dès qu'il survient (collecte optionnelle, voir plus bas)
+- Publier chaque changement de l'annuaire sur `arc.sync.identity`, `arc.sync.entitlement` et `arc.sync.assignment`, dès qu'il survient (collecte optionnelle, voir plus bas)
 
 Ce design permet de lancer **1 pod par annuaire cible**. Le contrat d'entrée est identique à celui de `arc-agent-ad`.
 
@@ -57,12 +57,13 @@ Les managers (identity-manager, product-manager) ne connaissent pas l'annuaire :
 
 ### Collecte temps réel (optionnelle)
 
-Désactivée par défaut. Une fois activée, l'agent ouvre une recherche persistante (Persistent Search) sur l'annuaire, sans polling, et publie chaque ajout, modification, suppression ou renommage sur `iam.raw.ldap`. Le message porte `origin` : `arc-agent` pour les écritures de l'agent, `external` pour les autres, `catch-up` / `reconcile` pour les reprises. Le curseur de reprise est conservé dans le topic compacté `iam.raw.ldap.cursor` (à créer avec `cleanup.policy=compact`). Au premier démarrage, rien n'est publié.
+Désactivée par défaut. Une fois activée, l'agent ouvre une recherche persistante (Persistent Search) sur l'annuaire, sans polling, et traduit chaque ajout, modification, suppression ou renommage dans le modèle commun ARC : une entrée `inetOrgPerson` produit un événement d'identité, une entrée `groupOfNames` un événement de droit, et chaque `member` ajouté ou retiré un événement d'affectation. Ces événements sont publiés directement sur `arc.sync.identity`, `arc.sync.entitlement` et `arc.sync.assignment` ; aucun composant intermédiaire n'est nécessaire. Le message porte `origin` : `arc-agent` pour les écritures de l'agent, `external` pour les autres, `catch-up` / `reconcile` pour les reprises. Les identifiants d'événements sont déterministes (identifiant de l'entrée et horodatage du changement) : après une reprise, un même changement republié garde le même identifiant, et les consommateurs doivent être idempotents. Le curseur de reprise est conservé dans le topic compacté `iam.raw.ldap.cursor` (à créer avec `cleanup.policy=compact`). Au premier démarrage, rien n'est publié.
 
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `ARC_AGENT_COLLECTION_ENABLED` | Active la collecte | `false` |
-| `ARC_TOPICS_RAW_LDAP` | Topic des changements | `iam.raw.ldap` |
+| `ARC_TOPICS_SYNC_IDENTITY` / `_ENTITLEMENT` / `_ASSIGNMENT` | Topics publiés | `arc.sync.identity` / `.entitlement` / `.assignment` |
+| `ARC_AGENT_COLLECTION_IGNORED_MEMBERS` | DN des membres techniques de groupes qui ne produisent pas d'affectation (séparés par `;`) | vide |
 | `ARC_TOPICS_RAW_LDAP_CURSOR` | Topic compacté du curseur | `iam.raw.ldap.cursor` |
 | `ARC_AGENT_COLLECTION_FILTER` | Filtre LDAP des entrées suivies | `(\|(objectClass=inetOrgPerson)(objectClass=groupOfNames))` |
 | `ARC_AGENT_COLLECTION_RETRY_DELAY` | Délai avant reconnexion | `10s` |

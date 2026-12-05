@@ -8,9 +8,10 @@ import arckit.arcagentopenldap.application.LdapCollectionService;
 import arckit.arcagentopenldap.domain.port.CursorStorePort;
 import arckit.arcagentopenldap.domain.port.LdapChangeSourcePort;
 import arckit.arcagentopenldap.domain.port.OwnWriteRegistryPort;
-import arckit.arcagentopenldap.domain.port.RawEventPublisherPort;
+import arckit.arcagentopenldap.application.ArcEventMapper;
+import arckit.arcagentopenldap.domain.port.SyncEventPublisherPort;
 import arckit.arcagentopenldap.infrastructure.kafka.KafkaCursorStore;
-import arckit.arcagentopenldap.infrastructure.kafka.KafkaRawEventPublisher;
+import arckit.arcagentopenldap.infrastructure.kafka.KafkaSyncEventPublisher;
 import arckit.arcagentopenldap.infrastructure.ldap.PersistentSearchChangeSource;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
@@ -30,11 +31,12 @@ public class CollectionConfig {
     }
 
     @Bean
-    public RawEventPublisherPort rawEventPublisher(KafkaTemplate<String, String> kafkaTemplate,
-                                                   ObjectMapper objectMapper, AgentProperties properties,
-                                                   CollectionProperties collection) {
-        return new KafkaRawEventPublisher(kafkaTemplate, objectMapper, collection.topic(),
-                properties.targetSystem());
+    public SyncEventPublisherPort syncEventPublisher(KafkaTemplate<String, String> kafkaTemplate,
+                                                     ObjectMapper objectMapper, AgentProperties properties,
+                                                     CollectionProperties collection) {
+        ArcEventMapper mapper = new ArcEventMapper(properties.targetSystem(), collection.ignoredMembers());
+        return new KafkaSyncEventPublisher(kafkaTemplate, objectMapper, mapper, collection.identityTopic(),
+                collection.entitlementTopic(), collection.assignmentTopic());
     }
 
     @Bean
@@ -46,7 +48,7 @@ public class CollectionConfig {
 
     @Bean(initMethod = "start", destroyMethod = "stop")
     public LdapCollectionService ldapCollectionService(LdapChangeSourcePort source,
-                                                       RawEventPublisherPort publisher,
+                                                       SyncEventPublisherPort publisher,
                                                        CursorStorePort cursorStore,
                                                        OwnWriteRegistryPort ownWrites,
                                                        AgentProperties properties,
