@@ -8,6 +8,19 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  # SMTP de remise des mots de passe des comptes utilisateurs (utilise si arc.agent.credentials.enabled).
+  mail:
+    host: ${ARC_AGENT_MAIL_HOST:localhost}
+    port: ${ARC_AGENT_MAIL_PORT:587}
+    username: ${ARC_AGENT_MAIL_USERNAME:}
+    password: ${ARC_AGENT_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${ARC_AGENT_MAIL_AUTH:false}
+      mail.smtp.starttls.enable: ${ARC_AGENT_MAIL_STARTTLS:true}
+      mail.smtp.starttls.required: ${ARC_AGENT_MAIL_STARTTLS:true}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
 
 arc:
   agent:
@@ -30,6 +43,25 @@ arc:
         service-account: ${ARC_AGENT_LDAP_ACCOUNT_TYPE_SERVICE_ACCOUNT_OU:ou=Services}
       groups-ou: ${ARC_AGENT_LDAP_GROUPS_OU:ou=Groups}
       group-placeholder-member: ${ARC_AGENT_LDAP_GROUP_PLACEHOLDER_MEMBER:}
+    # Remise des identifiants des comptes crees. Inactif par defaut : aucun mot de passe n'est pose.
+    # Compte applicatif -> coffre OpenBao sous <mount>/<tenant>/<produit>/<compte> ; compte utilisateur -> e-mail
+    # (adresse d'entreprise, sinon adresse temporaire, sinon responsable). Les attributs "arc.*" de l'ordre ne
+    # sont jamais ecrits dans l'annuaire (liste blanche).
+    credentials:
+      enabled: ${ARC_AGENT_CREDENTIALS_ENABLED:false}
+      password-length: ${ARC_AGENT_CREDENTIALS_PASSWORD_LENGTH:24}
+      application-account-types: ${ARC_AGENT_CREDENTIALS_APPLICATION_ACCOUNT_TYPES:service-account}
+      vault:
+        url: ${ARC_AGENT_CREDENTIALS_VAULT_URL:http://openbao:8200}
+        mount: ${ARC_AGENT_CREDENTIALS_VAULT_MOUNT:arc}
+        auth-method: ${ARC_AGENT_CREDENTIALS_VAULT_AUTH_METHOD:kubernetes}
+        token: ${ARC_AGENT_CREDENTIALS_VAULT_TOKEN:}
+        role: ${ARC_AGENT_CREDENTIALS_VAULT_ROLE:arc-agent}
+        jwt-path: ${ARC_AGENT_CREDENTIALS_VAULT_JWT_PATH:/var/run/secrets/kubernetes.io/serviceaccount/token}
+        timeout-seconds: ${ARC_AGENT_CREDENTIALS_VAULT_TIMEOUT_SECONDS:10}
+      mail:
+        from: ${ARC_AGENT_CREDENTIALS_MAIL_FROM:noreply@arckit.fr}
+        subject: ${ARC_AGENT_CREDENTIALS_MAIL_SUBJECT:Vos identifiants de connexion}
     collection:
       enabled: ${ARC_AGENT_COLLECTION_ENABLED:false}
       identity-topic: ${ARC_TOPICS_SYNC_IDENTITY:arc.sync.identity}

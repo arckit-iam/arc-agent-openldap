@@ -3,6 +3,7 @@
 
 package arckit.arcagentopenldap.infrastructure.ldap;
 
+import arckit.arcagentopenldap.application.CredentialService;
 import arckit.arcagentopenldap.config.AgentProperties;
 import arckit.arcagentopenldap.domain.ProvisioningCommand;
 import arckit.arcagentopenldap.domain.model.LdapChangeType;
@@ -44,6 +45,8 @@ public class LdapProvisioningHandler implements ProvisioningHandlerPort {
 
     /** Attribut d'etat envoye par ARC : activer ou desactiver le compte. */
     static final String ACCOUNT_ENABLED = "accountEnabled";
+    private static final String USER_PASSWORD = "userPassword";
+    private static final String PWD_RESET = "pwdReset";
 
     /** Attributs ARC (en minuscules) et attributs LDAP natifs autorises pour une identite. */
     private static final Map<String, String> USER_ATTRIBUTES = Map.ofEntries(
@@ -73,6 +76,7 @@ public class LdapProvisioningHandler implements ProvisioningHandlerPort {
     private final AgentProperties properties;
     private final LdapTemplate ldapTemplate;
     private final OwnWriteRegistryPort ownWrites;
+    private final CredentialService credentials;
 
     /** Sans collecte : aucune ecriture n'a besoin d'etre enregistree. */
     public LdapProvisioningHandler(AgentProperties properties, LdapTemplate ldapTemplate) {
@@ -89,12 +93,18 @@ public class LdapProvisioningHandler implements ProvisioningHandlerPort {
         });
     }
 
-    @Autowired
     public LdapProvisioningHandler(AgentProperties properties, LdapTemplate ldapTemplate,
                                    OwnWriteRegistryPort ownWrites) {
+        this(properties, ldapTemplate, ownWrites, CredentialService.disabled());
+    }
+
+    @Autowired
+    public LdapProvisioningHandler(AgentProperties properties, LdapTemplate ldapTemplate,
+                                   OwnWriteRegistryPort ownWrites, CredentialService credentials) {
         this.properties = properties;
         this.ldapTemplate = ldapTemplate;
         this.ownWrites = ownWrites;
+        this.credentials = credentials;
     }
 
     @Override
@@ -154,23 +164,40 @@ public class LdapProvisioningHandler implements ProvisioningHandlerPort {
         values.putIfAbsent("sn", uid);
         values.forEach(attrs::put);
 
+        // Identifiants prepares avant l'annuaire : un coffre ou un acheminement KO fait echouer l'ordre sans compte orphelin.
+        CredentialService.Issued issued = credentials.issue(command);
+        if (issued != null) {
+            attrs.put(USER_PASSWORD, issued.password());
+        }
+
         try {
             ownWrites.recordWrite(dn.toString(), LdapChangeType.ADD);
             ldapTemplate.bind(dn, null, attrs);
             log.info("Utilisateur cree: dn={}", dn);
+            if (issued != null) {
+                requirePasswordChange(dn, issued);
+            }
             if (Boolean.FALSE.equals(requestedState(command))) {
                 applyAccountState(dn, false);
             }
         } catch (NameAlreadyBoundException e) {
-            log.info("Utilisateur deja present, creation ignoree: dn={}", dn);
+            if (issued == null) {
+                log.info("Utilisateur deja present, creation ignoree: dn={}", dn);
+            } else {
+                // Rejeu d'un ordre : on realigne l'annuaire sur le secret qui vient d'etre ecrit/remis.
+                log.info("Utilisateur deja present, mot de passe reinitialise: dn={}", dn);
+                setPassword(dn, issued);
+            }
         }
+        credentials.deliver(issued);
     }
 
     private void modifyUser(ProvisioningCommand command) {
         LdapName dn = userDn(command.accountType(), requireNonBlank(command.identityId(), "identityId", command));
         Map<String, String> values = allowedValues(command, USER_ATTRIBUTES);
         Boolean state = requestedState(command);
-        if (values.isEmpty() && state == null) {
+        CredentialService.Issued issued = credentials.isResetRequested(command) ? credentials.issue(command) : null;
+        if (values.isEmpty() && state == null && issued == null) {
             log.info("Aucun attribut modifiable fourni, rien a faire: dn={}", dn);
             return;
         }
@@ -179,8 +206,39 @@ public class LdapProvisioningHandler implements ProvisioningHandlerPort {
             ldapTemplate.modifyAttributes(dn, replaceItems(values));
             log.info("Utilisateur modifie: dn={} attributs={}", dn, values.keySet());
         }
+        if (issued != null) {
+            setPassword(dn, issued);
+        }
         if (state != null) {
             applyAccountState(dn, state);
+        }
+        credentials.deliver(issued);
+    }
+
+    /** Remplace le mot de passe d'un compte existant, puis demande son changement a la premiere connexion. */
+    private void setPassword(LdapName dn, CredentialService.Issued issued) {
+        ownWrites.recordWrite(dn.toString(), LdapChangeType.MODIFY);
+        ldapTemplate.modifyAttributes(dn, new ModificationItem[]{new ModificationItem(
+                DirContext.REPLACE_ATTRIBUTE, new BasicAttribute(USER_PASSWORD, issued.password()))});
+        log.info("Mot de passe pose: dn={} kind={}", dn, issued.kind());
+        requirePasswordChange(dn, issued);
+    }
+
+    /**
+     * Pour un compte utilisateur, force le changement a la premiere connexion ({@code pwdReset}, politique de
+     * mots de passe OpenLDAP). Au mieux : sans l'overlay ppolicy l'attribut n'existe pas, l'echec est seulement signale.
+     */
+    private void requirePasswordChange(LdapName dn, CredentialService.Issued issued) {
+        if (!issued.mustChange()) {
+            return;
+        }
+        try {
+            ownWrites.recordWrite(dn.toString(), LdapChangeType.MODIFY);
+            ldapTemplate.modifyAttributes(dn, new ModificationItem[]{new ModificationItem(
+                    DirContext.REPLACE_ATTRIBUTE, new BasicAttribute(PWD_RESET, "TRUE"))});
+        } catch (RuntimeException e) {
+            log.warn("Changement de mot de passe a la premiere connexion non impose (ppolicy absent ?): dn={} error={}",
+                    dn, e.getMessage());
         }
     }
 

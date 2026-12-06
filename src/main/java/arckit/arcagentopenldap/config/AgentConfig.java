@@ -16,7 +16,7 @@ import org.springframework.ldap.core.support.LdapContextSource;
 import java.time.Clock;
 
 @Configuration
-@EnableConfigurationProperties({AgentProperties.class, CollectionProperties.class})
+@EnableConfigurationProperties({AgentProperties.class, CollectionProperties.class, CredentialProperties.class})
 public class AgentConfig {
 
     /** Mémoire des écritures de l'agent, consultée par la collecte pour marquer les échos. */

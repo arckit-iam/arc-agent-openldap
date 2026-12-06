@@ -53,7 +53,7 @@ Particularités :
 
 Fournir le mot de passe par secret d'exécution, jamais dans l'image ni dans le dépôt.
 
-Les managers (identity-manager, product-manager) ne connaissent pas l'annuaire : ils envoient uniquement le type de compte (`standard`, `admin`, `service-account`) et l'agent détermine la branche cible. Un type absent de la configuration (ou configuré à vide) est refusé plutôt que rangé au mauvais endroit.
+Les managers (person-manager, product-manager) ne connaissent pas l'annuaire : ils envoient uniquement le type de compte (`standard`, `admin`, `service-account`) et l'agent détermine la branche cible. Un type absent de la configuration (ou configuré à vide) est refusé plutôt que rangé au mauvais endroit.
 
 ### Collecte temps réel (optionnelle)
 

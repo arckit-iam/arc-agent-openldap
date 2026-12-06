@@ -71,6 +71,12 @@
             <version>${directory-api.version}</version>
         </dependency>
 
+        <!-- Remise des mots de passe par e-mail (SMTP) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
